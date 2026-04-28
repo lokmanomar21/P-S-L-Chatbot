@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PSL Talent Guide Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0f2044;
+    --navy-mid: #1a3460;
+    --accent: #e8472a;
+    --gold: #f0a500;
+    --light: #f4f6fb;
+    --white: #ffffff;
+    --text: #1e2d45;
+    --muted: #6b7fa3;
+    --border: #dce3ef;
+    --bubble-user: #0f2044;
+    --bubble-bot: #ffffff;
+    --shadow: 0 4px 24px rgba(15,32,68,0.10);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--light);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .chat-container {
+    width: 100%;
+    max-width: 520px;
+    background: var(--white);
+    border-radius: 20px;
+    box-shadow: var(--shadow), 0 1px 3px rgba(15,32,68,0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    height: 640px;
+  }
+
+  /* Header */
+  .chat-header {
+    background: var(--navy);
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .chat-header::after {
+    content: '';
+    position: absolute;
+    right: -20px; top: -30px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: rgba(240,165,0,0.10);
+  }
+  .chat-header-icon {
+    width: 44px; height: 44px;
+    background: var(--accent);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: 20px;
+  }
+  .chat-header-text h2 {
+    font-family: 'DM Serif Display', serif;
+    color: var(--white);
+    font-size: 17px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+  .chat-header-text p {
+    color: rgba(255,255,255,0.55);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    background: #4ade80;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 5px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Quick links */
+  .quick-links {
+    padding: 12px 16px 0;
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .quick-btn {
+    background: var(--light);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    color: var(--navy-mid);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .quick-btn:hover {
+    background: var(--navy);
+    color: var(--white);
+    border-color: var(--navy);
+  }
+
+  /* Messages */
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .msg {
+    display: flex;
+    gap: 9px;
+    align-items: flex-end;
+    animation: fadeUp 0.25s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .avatar.bot { background: var(--navy); color: var(--white); font-size: 13px; }
+  .avatar.user { background: var(--accent); color: var(--white); font-size: 12px; }
+
+  .bubble {
+    max-width: 78%;
+    padding: 11px 15px;
+    border-radius: 16px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .msg.bot .bubble {
+    background: var(--bubble-bot);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 4px rgba(15,32,68,0.06);
+  }
+  .msg.user .bubble {
+    background: var(--bubble-user);
+    color: var(--white);
+    border-bottom-right-radius: 4px;
+  }
+
+  .bubble a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+    border-bottom: 1px solid rgba(232,71,42,0.3);
+    transition: border-color 0.15s;
+  }
+  .bubble a:hover { border-color: var(--accent); }
+  .msg.user .bubble a { color: var(--gold); border-color: rgba(240,165,0,0.4); }
+
+  .page-card {
+    margin-top: 8px;
+    background: var(--light);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none !important;
+    border-bottom: none !important;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .page-card:hover { background: #e8edf7; border-color: #b8c4d8; }
+  .page-card-icon { font-size: 18px; flex-shrink: 0; }
+  .page-card-text { flex: 1; }
+  .page-card-title { font-size: 13px; font-weight: 600; color: var(--navy); display: block; }
+  .page-card-desc { font-size: 11.5px; color: var(--muted); margin-top: 1px; display: block; }
+  .page-card-arrow { color: var(--muted); font-size: 14px; }
+
+  /* Typing indicator */
+  .typing-indicator {
+    display: flex; align-items: center; gap: 4px;
+    padding: 12px 15px;
+  }
+  .typing-dot {
+    width: 6px; height: 6px;
+    background: var(--muted);
+    border-radius: 50%;
+    animation: typingBounce 1.2s infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  /* Input */
+  .input-area {
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--white);
+    display: flex;
+    gap: 9px;
+    align-items: flex-end;
+  }
+  .input-wrap {
+    flex: 1;
+    background: var(--light);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 14px;
+    display: flex;
+    align-items: center;
+    transition: border-color 0.15s;
+  }
+  .input-wrap:focus-within { border-color: var(--navy-mid); }
+  textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.4;
+    max-height: 90px;
+    overflow-y: auto;
+  }
+  textarea::placeholder { color: var(--muted); }
+
+  .send-btn {
+    width: 40px; height: 40px;
+    background: var(--navy);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .send-btn:hover { background: var(--navy-mid); }
+  .send-btn:active { transform: scale(0.95); }
+  .send-btn svg { width: 17px; height: 17px; fill: none; stroke: white; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .send-btn:disabled { background: var(--border); cursor: not-allowed; }
+
+  .powered-by {
+    text-align: center;
+    font-size: 10.5px;
+    color: var(--muted);
+    padding: 6px 0 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="chat-container">
+  <div class="chat-header">
+    <div class="chat-header-icon">🧭</div>
+    <div class="chat-header-text">
+      <h2>PSL Talent Guide Assistant</h2>
+      <p><span class="status-dot"></span>Ask me anything about HR resources</p>
+    </div>
+  </div>
+
+  <div class="quick-links" id="quickLinks">
+    <button class="quick-btn" onclick="sendQuick('What are the company policies?')">📋 Policies</button>
+    <button class="quick-btn" onclick="sendQuick('What benefits do I get?')">🎁 Benefits</button>
+    <button class="quick-btn" onclick="sendQuick('Where is the employee handbook?')">📖 Handbook</button>
+    <button class="quick-btn" onclick="sendQuick('When are the public holidays?')">📅 Holidays</button>
+    <button class="quick-btn" onclick="sendQuick('Are there any job openings?')">💼 Jobs</button>
+  </div>
+
+  <div class="messages" id="messages"></div>
+
+  <div class="input-area">
+    <div class="input-wrap">
+      <textarea id="userInput" placeholder="Ask about policies, benefits, holidays…" rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    </div>
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+  <div class="powered-by">Powered by Claude AI · PSL Group</div>
+</div>
+
+<script>
+const PAGES = [
+  {
+    name: "Policies & Procedures",
+    url: "https://sites.google.com/pslgroup.com/psltalentguidemly/home/policies-and-procedures",
+    icon: "📋",
+    desc: "Company rules, HR policies, disciplinary procedures, code of conduct",
+    keywords: ["policy","policies","procedure","rules","conduct","disciplinary","compliance","regulation","guideline","leave","attendance","dress code"]
+  },
+  {
+    name: "Employee Benefits",
+    url: "https://sites.google.com/pslgroup.com/psltalentguidemly/home/benefits",
+    icon: "🎁",
+    desc: "Insurance, medical, perks, allowances, staff benefits",
+    keywords: ["benefit","benefits","insurance","medical","perks","allowance","health","dental","optical","welfare","compensation","bonus","claims"]
+  },
+  {
+    name: "Employee Handbook",
+    url: "https://sites.google.com/pslgroup.com/psltalentguidemly/home/handbook",
+    icon: "📖",
+    desc: "Company handbook, onboarding guide, employee information",
+    keywords: ["handbook","guide","onboarding","new hire","orientation","welcome","introduction","company info","employee guide"]
+  },
+  {
+    name: "Holiday Calendar",
+    url: "https://sites.google.com/pslgroup.com/psltalentguidemly/home/holiday-calendar",
+    icon: "📅",
+    desc: "Public holidays, annual leave calendar, rest days",
+    keywords: ["holiday","holidays","public holiday","leave","calendar","rest day","off day","annual leave","time off","hari raya","chinese new year","deepavali","merdeka","national day"]
+  },
+  {
+    name: "Jobs Board",
+    url: "https://job-boards.greenhouse.io/pslgroup",
+    icon: "💼",
+    desc: "Internal job openings, career opportunities, vacancies",
+    keywords: ["job","jobs","vacancy","vacancies","opening","career","hiring","position","apply","internal transfer","role","recruitment"]
+  },
+  {
+    name: "Best Practice",
+    url: "https://drive.google.com/file/d/1J_DB9IDOBBwIwTB7G2fHJXWCehW8Wfc2/view",
+    icon: "✅",
+    desc: "Best practice guides, standard operating procedures, work standards",
+    keywords: ["best practice","standard","sop","operating procedure","quality","work standard","guideline","process","template","framework"]
+  },
+  {
+    name: "Upcoming Events",
+    url: "https://sites.google.com/pslgroup.com/psltalentguidemly/home/yearly-events-calendar-2023",
+    icon: "🎉",
+    desc: "Company events, team activities, annual calendar",
+    keywords: ["event","events","activities","calendar","programme","program","team building","celebration","annual","upcoming","schedule","town hall"]
+  },
+  {
+    name: "About Us",
+    url: "https://sites.google.com/pslgroup.com/psltalentguidemly/home/about-us",
+    icon: "🏢",
+    desc: "About PSL Group, company overview, mission, vision, leadership",
+    keywords: ["about","company","psl","group","mission","vision","history","leadership","management","who we are","overview","background","culture"]
+  }
+];
+
+const SYSTEM_PROMPT = `You are the PSL Talent Guide Assistant — a friendly, professional HR chatbot for PSL Group employees in Malaysia.
+
+Your role is to help employees find the right HR resources on the PSL Talent Guide website.
+
+Available pages:
+${PAGES.map(p => `- ${p.icon} **${p.name}**: ${p.desc}\n  URL: ${p.url}`).join('\n')}
+
+Rules:
+1. Always respond in a warm, concise, professional tone.
+2. When you recommend a page, always include the page name and URL.
+3. If a question matches multiple pages, list all relevant ones.
+4. If unsure, suggest the Employee Handbook or Policies & Procedures as a starting point.
+5. Keep responses short (2-4 sentences max) — you are a navigation assistant, not an encyclopedia.
+6. Do not make up information about PSL Group that isn't provided to you.
+7. You can respond in English or Bahasa Malaysia depending on what the user uses.
+8. Format your response as plain text. When mentioning page links, write them as: [Page Name](URL)
+9. End every reply with a friendly offer to help further.`;
+
+let conversationHistory = [];
+let isLoading = false;
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 90) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function sendQuick(text) {
+  document.getElementById('userInput').value = text;
+  sendMessage();
+}
+
+function appendMessage(role, content) {
+  const messages = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = `avatar ${role}`;
+  avatar.textContent = role === 'bot' ? '🧭' : 'ME';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = formatMessage(content);
+
+  div.appendChild(avatar);
+  div.appendChild(bubble);
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+  return bubble;
+}
+
+function formatMessage(text) {
+  // Convert markdown links [text](url) to anchor tags + page cards
+  let html = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, (match, title, url) => {
+    const page = PAGES.find(p => p.url === url || p.name === title);
+    if (page) {
+      return `<a href="${url}" target="_blank" class="page-card">
+        <span class="page-card-icon">${page.icon}</span>
+        <span class="page-card-text">
+          <span class="page-card-title">${page.name}</span>
+          <span class="page-card-desc">${page.desc}</span>
+        </span>
+        <span class="page-card-arrow">→</span>
+      </a>`;
+    }
+    return `<a href="${url}" target="_blank">${title}</a>`;
+  });
+
+  // Bold
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  // Line breaks
+  html = html.replace(/\n/g, '<br>');
+  return html;
+}
+
+function showTyping() {
+  const messages = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'typingIndicator';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar bot';
+  avatar.textContent = '🧭';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = `<div class="typing-indicator">
+    <div class="typing-dot"></div>
+    <div class="typing-dot"></div>
+    <div class="typing-dot"></div>
+  </div>`;
+
+  div.appendChild(avatar);
+  div.appendChild(bubble);
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function removeTyping() {
+  const indicator = document.getElementById('typingIndicator');
+  if (indicator) indicator.remove();
+}
+
+async function sendMessage() {
+  if (isLoading) return;
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  appendMessage('user', text);
+  conversationHistory.push({ role: 'user', content: text });
+
+  showTyping();
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: conversationHistory
+      })
+    });
+
+    const data = await response.json();
+    removeTyping();
+
+    const reply = data.content?.[0]?.text || "I'm sorry, I couldn't process that. Please try again.";
+    conversationHistory.push({ role: 'assistant', content: reply });
+    appendMessage('bot', reply);
+
+  } catch (err) {
+    removeTyping();
+    appendMessage('bot', "Sorry, I'm having trouble connecting right now. Please try again in a moment.");
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+  input.focus();
+}
+
+// Welcome message
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    appendMessage('bot', "👋 Hi there! I'm your **PSL Talent Guide Assistant**.\n\nI can help you find the right HR resources — from policies and benefits to job openings and company events. What would you like to know?");
+  }, 400);
+});
+</script>
+</body>
+</html>
